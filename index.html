@@ -43,7 +43,6 @@ td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
 <div id="timerBar" class="timer hidden">⏰ 100:00</div>
 
 <div class="container">
-<!-- MENU -->
 <div id="menu" class="card">
 <h2>Selamat Belajar! 💪</h2>
 <p class="muted">Pilih mode tryout. Timer 100 menit kayak ujian beneran, auto selesai kalau habis.</p>
@@ -56,7 +55,6 @@ td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
 <p class="muted" id="statusLoad">Memuat soal...</p>
 </div>
 
-<!-- SOAL -->
 <div id="soalBox" class="card hidden">
 <div style="display:flex;justify-content:space-between;align-items:center">
 <span class="badge" id="badgeKat">TWK</span>
@@ -73,7 +71,6 @@ td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
 <div class="grid" id="navSoal"></div>
 </div>
 
-<!-- HASIL -->
 <div id="hasilBox" class="card hidden">
 <h2>🎉 HASIL TRYOUT</h2>
 <div class="result-big" id="nilaiAkhir">0</div>
@@ -86,15 +83,19 @@ td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
 </div>
 
 <script>
+const TELEGRAM_TOKEN = "ISI_TOKEN_BOT_KAMU";
+const TELEGRAM_CHAT_ID = "ISI_CHAT_ID_KAMU";
+
 let semuaSoal=[], soalAktif=[], jawaban={}, idx=0, timerInt=null, sisaDetik=100*60, modeAktif="";
 
 async function loadSoal(){
   try{
     const r = await fetch('soal_lengkap.json');
+    if(!r.ok) throw new Error('HTTP ' + r.status);
     semuaSoal = await r.json();
     document.getElementById('statusLoad').innerText = `✅ Berhasil load ${semuaSoal.length} soal! Siap tempur.`;
   }catch(e){
-    document.getElementById('statusLoad').innerText = `❌ Gagal load soal_lengkap.json. Pastiin file tryout.html 1 folder sama soal_lengkap.json, dan jalanin via python -m http.server 8000`;
+    document.getElementById('statusLoad').innerText = `❌ Gagal load soal_lengkap.json (${e.message}). Pastiin file tryout.html 1 folder sama soal_lengkap.json, dan jalanin via python -m http.server 8000, jangan double-klik file-nya.`;
   }
 }
 loadSoal();
@@ -123,7 +124,6 @@ function mulai(mode, jumlah){
     pool = acak(semuaSoal.filter(x=>x.kategori===mode)).slice(0,jumlah);
   }
   soalAktif=pool; jawaban={}; idx=0;
-  // Timer 100 menit
   sisaDetik=100*60;
   document.getElementById('timerBar').classList.remove('hidden');
   clearInterval(timerInt);
@@ -153,7 +153,6 @@ function renderSoal(){
     b.onclick=()=>{ jawaban[idx]=o.huruf; renderSoal(); };
     box.appendChild(b);
   });
-  // Navigasi nomor
   const nav=document.getElementById('navSoal'); nav.innerHTML='';
   soalAktif.forEach((_,i)=>{
     const n=document.createElement('button');
@@ -179,13 +178,25 @@ function selesai(){
       detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>${nilai}/5</td></tr>`);
     } else {
       if(j===getKunci(s)){ benar++; skor+=5; detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j} ✅</td><td>5</td></tr>`); }
-else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>X (Kunci: ${getKunci(s)})<br><small>Pembahasan: ${s.pembahasan||'-'}</small></td></tr>`);    }
+      else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>X (Kunci: ${getKunci(s)})<br><small>Pembahasan: ${s.pembahasan||'-'}</small></td></tr>`);
+    }
   });
-  // Simpan nilai
   let riwayat=JSON.parse(localStorage.getItem('cpns_history')||'[]');
   let data={tanggal:new Date().toLocaleString('id-ID'), mode:modeAktif, total:soalAktif.length, benar, skor, max:soalAktif.length*5};
   riwayat.push(data);
   localStorage.setItem('cpns_history', JSON.stringify(riwayat));
+
+  // Kirim ke Telegram - dibungkus try biar gak ngerusak hasil kalau gagal
+  try{
+    if(TELEGRAM_TOKEN !== "ISI_TOKEN_BOT_KAMU" && TELEGRAM_CHAT_ID !== "ISI_CHAT_ID_KAMU"){
+      let pesanTG = "HASIL TRYOUT CPNS\nBenar: " + benar + " soal\nSkor: " + skor + " / " + (soalAktif.length*5) + "\nMode: " + modeAktif + "\nTanggal: " + data.tanggal;
+      fetch("https://api.telegram.org/bot" + TELEGRAM_TOKEN + "/sendMessage", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({chat_id: TELEGRAM_CHAT_ID, text: pesanTG})
+      }).catch(()=>{});
+    }
+  }catch(e){}
 
   document.getElementById('soalBox').classList.add('hidden');
   document.getElementById('timerBar').classList.add('hidden');
