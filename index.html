@@ -194,9 +194,6 @@ else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>X (K
   document.getElementById('pesanHasil').innerText = skor >= soalAktif.length*5*0.7 ? '🔥 KEREN! Udah di atas passing grade!' : skor >= soalAktif.length*5*0.5 ? '💪 Lumayan, dikit lagi passing grade!' : '📚 Semangat! Banyakin latihan lagi ya.';
   document.getElementById('detailHasil').innerHTML = `<p><b>Benar (TWK/TIU):</b> ${benar} soal<br><b>Mode:</b> ${modeAktif}</p><table><tr><th>No</th><th>Kat</th><th>Jawaban</th><th>Skor</th></tr>${detail.join('')}</table>`;
 }
-  let pesanTG = "HASIL TRYOUT CPNS\nBenar: " + benar + " soal\nMode: " + modeAktif;
-fetch("https://api.telegram.org/bot9028276071:AAE1ZvanHBGOP4hIagAPho2kqPTHyAN9fps
-/sendMessage", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({chat_id: @Tryoutskd_SKD_CPNS_bot, text: pesanTG})});
 
 function showHistory(){
   let riwayat=JSON.parse(localStorage.getItem('cpns_history')||'[]');
