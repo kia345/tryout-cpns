@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tryout CPNS - 1500 Soal</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b;padding-bottom:80px}
+header{background:#1e40af;color:white;padding:16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+header h1{margin:0;font-size:18px}
+header p{margin:4px 0 0;opacity:.9;font-size:13px}
+.timer{background:#dc2626;color:white;text-align:center;padding:10px;font-weight:800;font-size:20px;position:sticky;top:68px;z-index:10}
+.container{max-width:700px;margin:0 auto;padding:16px}
+.card{background:white;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:16px}
+h2{margin:0 0 8px}
+p.muted{color:#64748b;font-size:14px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px}
+.btn-blue{background:#2563eb;color:white}
+.btn-green{background:#16a34a;color:white}
+.btn-outline{background:white;border:2px solid #e2e8f0}
+.btn-opt{background:#f8fafc;border:2px solid #e2e8f0;text-align:left;padding:14px;border-radius:12px;width:100%;margin-bottom:10px;font-size:15px;cursor:pointer}
+.btn-opt.selected{background:#dbeafe;border-color:#2563eb;font-weight:700}
+.btn-opt.answered{opacity:.6}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.num{aspect-ratio:1;border:2px solid #e2e8f0;background:white;border-radius:10px;font-weight:700;cursor:pointer}
+.num.done{background:#2563eb;color:white;border-color:#2563eb}
+.num.active{border-color:#dc2626;border-width:3px}
+.badge{display:inline-block;background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.progress{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:#16a34a}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left}
+.hidden{display:none}
+.result-big{font-size:48px;font-weight:900;text-align:center;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>🎯 TRYOUT CPNS 1500 SOAL</h1>
+<p id="headerSub">TWK 500 • TIU 500 • TKP 500 • Pekanbaru</p>
+</header>
+<div id="timerBar" class="timer hidden">⏰ 100:00</div>
+
+<div class="container">
+<!-- MENU -->
+<div id="menu" class="card">
+<h2>Selamat Belajar! 💪</h2>
+<p class="muted">Pilih mode tryout. Timer 100 menit kayak ujian beneran, auto selesai kalau habis.</p>
+<button class="btn btn-blue" onclick="mulai('TWK',30)">📚 TWK - 30 Soal</button>
+<button class="btn btn-blue" onclick="mulai('TIU',35)">🧠 TIU - 35 Soal</button>
+<button class="btn btn-blue" onclick="mulai('TKP',45)">❤️ TKP - 45 Soal</button>
+<button class="btn btn-green" onclick="mulai('CAMPURAN',110)">🔥 SIMULASI FULL - 110 Soal (100 Menit)</button>
+<button class="btn btn-outline" onclick="showHistory()">📊 Lihat Progress & Nilai Tersimpan</button>
+<div id="historyBox"></div>
+<p class="muted" id="statusLoad">Memuat soal...</p>
+</div>
+
+<!-- SOAL -->
+<div id="soalBox" class="card hidden">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span class="badge" id="badgeKat">TWK</span>
+<span id="soalKe">Soal 1/110</span>
+</div>
+<div class="progress"><div id="progBar" style="width:0%"></div></div>
+<h3 id="teksSoal" style="line-height:1.6"></h3>
+<div id="opsiBox"></div>
+<div style="display:flex;gap:10px;margin-top:16px">
+<button class="btn btn-outline" style="flex:1" onclick="prevSoal()">⬅ Sebelumnya</button>
+<button class="btn btn-blue" style="flex:1" onclick="nextSoal()">Berikutnya ➡</button>
+</div>
+<button class="btn btn-green" onclick="selesai()">✅ SELESAI & LIHAT NILAI</button>
+<div class="grid" id="navSoal"></div>
+</div>
+
+<!-- HASIL -->
+<div id="hasilBox" class="card hidden">
+<h2>🎉 HASIL TRYOUT</h2>
+<div class="result-big" id="nilaiAkhir">0</div>
+<p style="text-align:center" id="pesanHasil"></p>
+<div id="detailHasil"></div>
+<button class="btn btn-blue" onclick="location.reload()">🔄 Tryout Lagi</button>
+<button class="btn btn-outline" onclick="showHistory()">📊 Lihat Progress</button>
+<div id="historyBox2"></div>
+</div>
+</div>
+
+<script>
+let semuaSoal=[], soalAktif=[], jawaban={}, idx=0, timerInt=null, sisaDetik=100*60, modeAktif="";
+
+async function loadSoal(){
+  try{
+    const r = await fetch('soal_lengkap.json');
+    semuaSoal = await r.json();
+    document.getElementById('statusLoad').innerText = `✅ Berhasil load ${semuaSoal.length} soal! Siap tempur.`;
+  }catch(e){
+    document.getElementById('statusLoad').innerText = `❌ Gagal load soal_lengkap.json. Pastiin file tryout.html 1 folder sama soal_lengkap.json, dan jalanin via python -m http.server 8000`;
+  }
+}
+loadSoal();
+
+function acak(a){ return a.sort(()=>Math.random()-0.5); }
+
+function getOpsi(s){
+  if(s.opsi){
+    if(typeof s.opsi==='object' && !Array.isArray(s.opsi)) return Object.keys(s.opsi).sort().map(k=>({huruf:k, teks:s.opsi[k]}));
+    return s.opsi.map((t,i)=>({huruf:String.fromCharCode(65+i), teks:t.replace(/^[A-E]\.\s*/,'')}));
+  }
+  if(s.A) return ['A','B','C','D','E'].filter(h=>s[h]).map(h=>({huruf:h, teks:s[h]}));
+  return [];
+}
+function getKunci(s){ return s.kunci || s.jawaban || s.answer || ''; }
+
+function mulai(mode, jumlah){
+  if(!semuaSoal.length) return alert('Soal belum ke-load, tunggu sebentar / refresh');
+  modeAktif=mode;
+  let pool=[];
+  if(mode==='CAMPURAN'){
+    pool = [...acak(semuaSoal.filter(x=>x.kategori==='TWK')).slice(0,30),
+            ...acak(semuaSoal.filter(x=>x.kategori==='TIU')).slice(0,35),
+            ...acak(semuaSoal.filter(x=>x.kategori==='TKP')).slice(0,45)];
+  } else {
+    pool = acak(semuaSoal.filter(x=>x.kategori===mode)).slice(0,jumlah);
+  }
+  soalAktif=pool; jawaban={}; idx=0;
+  // Timer 100 menit
+  sisaDetik=100*60;
+  document.getElementById('timerBar').classList.remove('hidden');
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    sisaDetik--;
+    let m=Math.floor(sisaDetik/60), d=sisaDetik%60;
+    document.getElementById('timerBar').innerText=`⏰ ${String(m).padStart(2,'0')}:${String(d).padStart(2,'0')} - Sisa Waktu`;
+    if(sisaDetik<=300) document.getElementById('timerBar').style.background='#7f1d1d';
+    if(sisaDetik<=0){ clearInterval(timerInt); alert('⏰ WAKTU HABIS! Auto selesai.'); selesai(); }
+  },1000);
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('soalBox').classList.remove('hidden');
+  renderSoal();
+}
+
+function renderSoal(){
+  const s=soalAktif[idx];
+  document.getElementById('badgeKat').innerText = `${s.kategori} - ${s.sub_kategori||''}`;
+  document.getElementById('soalKe').innerText = `Soal ${idx+1}/${soalAktif.length}`;
+  document.getElementById('progBar').style.width = `${(Object.keys(jawaban).length/soalAktif.length)*100}%`;
+  document.getElementById('teksSoal').innerText = s.soal;
+  const box=document.getElementById('opsiBox'); box.innerHTML='';
+  getOpsi(s).forEach(o=>{
+    const b=document.createElement('button');
+    b.className='btn-opt'+(jawaban[idx]===o.huruf?' selected':'');
+    b.innerText=`${o.huruf}. ${o.teks}`;
+    b.onclick=()=>{ jawaban[idx]=o.huruf; renderSoal(); };
+    box.appendChild(b);
+  });
+  // Navigasi nomor
+  const nav=document.getElementById('navSoal'); nav.innerHTML='';
+  soalAktif.forEach((_,i)=>{
+    const n=document.createElement('button');
+    n.className='num'+(jawaban[i]?' done':'')+(i===idx?' active':'');
+    n.innerText=i+1; n.onclick=()=>{ idx=i; renderSoal(); };
+    nav.appendChild(n);
+  });
+}
+function nextSoal(){ if(idx<soalAktif.length-1){ idx++; renderSoal(); } }
+function prevSoal(){ if(idx>0){ idx--; renderSoal(); } }
+
+function selesai(){
+  clearInterval(timerInt);
+  let benar=0, skor=0, totalTKP=0, maxTKP=0;
+  let detail=[];
+  soalAktif.forEach((s,i)=>{
+    let j=jawaban[i]||'-';
+    if(s.kategori==='TKP'){
+      let arr=s.skor||[5,4,3,2,1];
+      let nilai=0;
+      if(j!=='-') nilai=arr['ABCDE'.indexOf(j)]||0;
+      skor+=nilai; maxTKP+=5;
+      detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>${nilai}/5</td></tr>`);
+    } else {
+      if(j===getKunci(s)){ benar++; skor+=5; detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j} ✅</td><td>5</td></tr>`); }
+      else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j} ❌ (Kunci: ${getKunci(s)})</td><td>0</td></tr>`);
+    }
+  });
+  // Simpan nilai
+  let riwayat=JSON.parse(localStorage.getItem('cpns_history')||'[]');
+  let data={tanggal:new Date().toLocaleString('id-ID'), mode:modeAktif, total:soalAktif.length, benar, skor, max:soalAktif.length*5};
+  riwayat.push(data);
+  localStorage.setItem('cpns_history', JSON.stringify(riwayat));
+
+  document.getElementById('soalBox').classList.add('hidden');
+  document.getElementById('timerBar').classList.add('hidden');
+  document.getElementById('hasilBox').classList.remove('hidden');
+  document.getElementById('nilaiAkhir').innerText = `${skor} / ${soalAktif.length*5}`;
+  document.getElementById('pesanHasil').innerText = skor >= soalAktif.length*5*0.7 ? '🔥 KEREN! Udah di atas passing grade!' : skor >= soalAktif.length*5*0.5 ? '💪 Lumayan, dikit lagi passing grade!' : '📚 Semangat! Banyakin latihan lagi ya.';
+  document.getElementById('detailHasil').innerHTML = `<p><b>Benar (TWK/TIU):</b> ${benar} soal<br><b>Mode:</b> ${modeAktif}</p><table><tr><th>No</th><th>Kat</th><th>Jawaban</th><th>Skor</th></tr>${detail.join('')}</table>`;
+}
+
+function showHistory(){
+  let riwayat=JSON.parse(localStorage.getItem('cpns_history')||'[]');
+  let html='<h3>📊 Progress Kamu</h3>';
+  if(!riwayat.length) html+='<p class="muted">Belum ada nilai tersimpan. Kerjain 1 tryout dulu.</p>';
+  else {
+    html+='<table><tr><th>Tanggal</th><th>Mode</th><th>Skor</th></tr>'+riwayat.map(r=>`<tr><td>${r.tanggal}</td><td>${r.mode}</td><td><b>${r.skor}/${r.max}</b></td></tr>`).join('')+'</table>';
+    let terakhir=riwayat[riwayat.length-1], pertama=riwayat[0];
+    if(riwayat.length>1){
+      let naik=terakhir.skor-pertama.skor;
+      html+=`<p style="margin-top:10px"><b>${naik>=0?'📈 NAIK':'📉 TURUN'} ${Math.abs(naik)} poin</b> dari pertama (${pertama.skor}) ke terakhir (${terakhir.skor})</p>`;
+    }
+    html+=`<button class="btn btn-outline" onclick="localStorage.removeItem('cpns_history');showHistory()">🗑 Hapus Riwayat</button>`;
+  }
+  document.getElementById('historyBox').innerHTML=html;
+  document.getElementById('historyBox2').innerHTML=html;
+}
+</script>
+</body>
+</html>
