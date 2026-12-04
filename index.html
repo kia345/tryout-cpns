@@ -179,8 +179,7 @@ function selesai(){
       detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>${nilai}/5</td></tr>`);
     } else {
       if(j===getKunci(s)){ benar++; skor+=5; detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j} ✅</td><td>5</td></tr>`); }
-      else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j} ❌ (Kunci: ${getKunci(s)})</td><td>0</td></tr>`);
-    }
+else detail.push(`<tr><td>${i+1}</td><td>${s.kategori}</td><td>${j}</td><td>X (Kunci: ${getKunci(s)})<br><small>Pembahasan: ${s.pembahasan||'-'}</small></td></tr>`);    }
   });
   // Simpan nilai
   let riwayat=JSON.parse(localStorage.getItem('cpns_history')||'[]');
