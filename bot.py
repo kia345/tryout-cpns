@@ -1,6 +1,6 @@
 import telebot, random
 from telebot.types import ReplyKeyboardMarkup, KeyboardButton
-TOKEN = "GANTI_TOKEN_BARU"
+TOKEN = "9028276071:AAHJqslD8hziUvpvWjbE_S9MLuADoQBsVkc"
 bot = telebot.TeleBot(TOKEN)
 bayar = set()
 soal = []
