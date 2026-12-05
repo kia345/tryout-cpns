@@ -37,7 +37,6 @@ MATERI = {
  }
 }
 
-# MENU BAWAH PERMANEN - KAYAK DI FOTO LU
 def menu_utama_markup():
     m = ReplyKeyboardMarkup(resize_keyboard=True)
     m.row(KeyboardButton("📝 Ikut TO"), KeyboardButton("🏆 Ranking"))
